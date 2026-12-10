@@ -5,6 +5,10 @@
     "channels": {
       ".read": true,
       ".write": "auth != null && auth.token.email === 'zora24jb@gmail.com'"
+    },
+    "categories": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email === 'zora24jb@gmail.com'"
     }
   }
 }
