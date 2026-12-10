@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -55,6 +56,8 @@ private fun AdminScreen(onBack:()->Unit){
     var group by remember{mutableStateOf("Indonesia")}; var logo by remember{mutableStateOf("")}
     var quality by remember{mutableStateOf("TV")}; var editId by remember{mutableStateOf<String?>(null)}
     var catName by remember{mutableStateOf("")}; var catCode by remember{mutableStateOf("")}; var editCatId by remember{mutableStateOf<String?>(null)}
+    var communityUrl by remember{mutableStateOf("")}; var donationUrl by remember{mutableStateOf("")}
+    var savingLinks by remember{mutableStateOf(false)}
 
     DisposableEffect(signed){
         if(!signed)return@DisposableEffect onDispose{}
@@ -77,8 +80,12 @@ private fun AdminScreen(onBack:()->Unit){
             }
             override fun onCancelled(e:DatabaseError){notice=e.message}
         }
-        channelsRef.addValueEventListener(ch);categoriesRef.addValueEventListener(ca)
-        onDispose{channelsRef.removeEventListener(ch);categoriesRef.removeEventListener(ca)}
+        val settings=object:ValueEventListener{
+            override fun onDataChange(s:DataSnapshot){communityUrl=s.child("communityUrl").getValue(String::class.java)?:"";donationUrl=s.child("donationUrl").getValue(String::class.java)?:""}
+            override fun onCancelled(e:DatabaseError){notice=e.message}
+        }
+        channelsRef.addValueEventListener(ch);categoriesRef.addValueEventListener(ca);root.child("settings").addValueEventListener(settings)
+        onDispose{channelsRef.removeEventListener(ch);categoriesRef.removeEventListener(ca);root.child("settings").removeEventListener(settings)}
     }
 
     MaterialTheme(colorScheme=darkColorScheme(primary=AdminBlue,background=AdminBg,surface=AdminCard,onSurface=Color.White)){
@@ -96,10 +103,28 @@ private fun AdminScreen(onBack:()->Unit){
                         if(it.isSuccessful&&auth.currentUser?.email==ADMIN_EMAIL){signed=true;password=""}else notice=it.exception?.localizedMessage?:"Login gagal"}},enabled=!busy&&password.isNotBlank(),modifier=Modifier.fillMaxWidth()){Text(if(busy)"Memeriksa..." else "Masuk")}
                 }
             }else{
-                Column(Modifier.fillMaxSize().padding(pad).padding(horizontal=16.dp)){
+                Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF10263A),AdminBg,Color(0xFF030811)))).padding(pad).padding(horizontal=16.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Kelola seluruh siaran",fontSize=23.sp,fontWeight=FontWeight.Bold);Text("${channels.size} saluran • ${categories.size} kategori",color=AdminMuted,fontSize=12.sp)}
                         TextButton(onClick={auth.signOut();signed=false}){Text("Keluar")}}
                     LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=24.dp)){
+                        item{
+                            Column(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(20.dp)).border(1.dp,Color.White.copy(alpha=.16f),RoundedCornerShape(20.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                                Text("Tautan aplikasi",fontWeight=FontWeight.Bold,fontSize=18.sp)
+                                OutlinedTextField(communityUrl,{communityUrl=it},label={Text("Tautan komunitas")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                                OutlinedTextField(donationUrl,{donationUrl=it},label={Text("Tautan Saweria")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                                Button(onClick={
+                                    if((communityUrl.isNotBlank()&&!communityUrl.startsWith("https://")&&!communityUrl.startsWith("http://"))||(donationUrl.isNotBlank()&&!donationUrl.startsWith("https://")&&!donationUrl.startsWith("http://"))) notice="Tautan harus diawali https:// atau http://"
+                                    else {savingLinks=true;root.child("settings").updateChildren(mapOf("communityUrl" to communityUrl.trim(),"donationUrl" to donationUrl.trim())).addOnSuccessListener{savingLinks=false;notice="Tautan berhasil disimpan"}.addOnFailureListener{savingLinks=false;notice=it.localizedMessage?:"Gagal menyimpan tautan"}}
+                                },enabled=!savingLinks,modifier=Modifier.fillMaxWidth()){Text(if(savingLinks)"Menyimpan..." else "Simpan tautan")}
+                            }
+                        }
+                        item{
+                            Column(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(20.dp)).border(1.dp,Color.White.copy(alpha=.16f),RoundedCornerShape(20.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                                Text("Daftar channel resmi",fontWeight=FontWeight.Bold,fontSize=18.sp)
+                                Text("Tambahkan pintasan ke halaman siaran resmi. Beberapa penyedia akan terbuka melalui browser dan mungkin memerlukan akun atau aplikasi mereka.",color=AdminMuted,fontSize=12.sp)
+                                Button(onClick={seedOfficialChannels(channelsRef){notice=it}},modifier=Modifier.fillMaxWidth()){Text("Tambahkan channel resmi Indonesia")}
+                            }
+                        }
                         item{
                             Column(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(20.dp)).border(1.dp,Color.White.copy(alpha=.14f),RoundedCornerShape(20.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                                 Text(if(editCatId==null)"Tambah kategori" else "Ubah kategori",fontWeight=FontWeight.Bold,fontSize=18.sp)
@@ -158,4 +183,29 @@ private fun AdminScreen(onBack:()->Unit){
 private fun seedCategories(ref:DatabaseReference){
     val defaults=listOf("Events" to "LIVE","Indonesia" to "IN","Sports" to "SP","Kids" to "KI","Blockbuster" to "BL","Knowledge" to "KN","News" to "NE")
     defaults.forEach{(n,c)->ref.child(n.lowercase()).setValue(mapOf("name" to n,"code" to c))}
+}
+
+
+private fun seedOfficialChannels(ref:DatabaseReference,onDone:(String)->Unit){
+    val items=listOf(
+        Triple("tvri-nasional","TVRI Nasional","https://klik.tvri.go.id/"),
+        Triple("trans-tv","Trans TV","https://www.transtv.co.id/live"),
+        Triple("trans7","Trans7","https://www.trans7.co.id/live-streaming"),
+        Triple("metro-tv","Metro TV","https://www.metrotvnews.com/live"),
+        Triple("kompas-tv","Kompas TV","https://www.kompas.tv/live"),
+        Triple("tvone","tvOne","https://www.tvonenews.com/live"),
+        Triple("inews","iNews","https://www.inews.id/streaming"),
+        Triple("rcti","RCTI+ / RCTI","https://www.rctiplus.com/tv/rcti")
+    )
+    var pending=items.size
+    var added=0
+    items.forEach{(id,name,url)->
+        ref.child(id).get().addOnSuccessListener{snapshot->
+            if(!snapshot.exists()){
+                ref.child(id).setValue(mapOf("name" to name,"group" to "Indonesia","url" to url,"logo" to "","quality" to "TV"))
+                    .addOnSuccessListener{added++}
+                    .addOnCompleteListener{pending--;if(pending==0)onDone("$added channel resmi ditambahkan. Tautan halaman dibuka melalui browser, bukan stream langsung.")}
+            }else{pending--;if(pending==0)onDone("$added channel baru ditambahkan; channel yang sudah ada dilewati.")}
+        }.addOnFailureListener{pending--;if(pending==0)onDone("Sebagian channel gagal ditambahkan. Periksa koneksi dan izin Firebase.")}
+    }
 }
