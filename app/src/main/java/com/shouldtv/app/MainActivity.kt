@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.*
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -120,7 +121,7 @@ private fun ShouldTvHome() {
 
                     }
                     Row(Modifier.fillMaxWidth().height(78.dp).background(Header).padding(horizontal=18.dp),verticalAlignment=Alignment.CenterVertically) {
-                        Text("SHOULD",fontSize=28.sp,fontWeight=FontWeight.Black,color=Color(0xFF6ED5C3))
+                        Text("SHOULD",modifier=Modifier.combinedClickable(onClick={},onLongClick={ctx.startActivity(Intent(ctx,AdminActivity::class.java))}),fontSize=28.sp,fontWeight=FontWeight.Black,color=Color(0xFF6ED5C3))
                         Text(" TV",fontSize=22.sp,fontWeight=FontWeight.Bold,color=Color(0xFF168DDF))
                         Spacer(Modifier.weight(1f))
                         Button(onClick={categoryPopup=true},shape=RoundedCornerShape(28.dp),colors=ButtonDefaults.buttonColors(containerColor=Blue),contentPadding=PaddingValues(horizontal=18.dp,vertical=10.dp)) {
