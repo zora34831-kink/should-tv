@@ -1,6 +1,7 @@
 package com.shouldtv.app
 
 import android.net.Uri
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,6 +30,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import com.google.firebase.database.*
 
 private val Night = Color(0xFF06101F)
 private val Panel = Color(0xFF101E31)
@@ -56,7 +58,30 @@ private fun ShouldTvApp() {
     var channels by remember { mutableStateOf(emptyList<TvChannel>()) }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var selected by remember { mutableStateOf<TvChannel?>(null) }
-    var message by remember { mutableStateOf("Impor daftar M3U untuk mulai menonton.") }
+    var message by remember { mutableStateOf("Menghubungkan ke layanan saluran...") }
+
+    val remoteChannels = remember {
+        FirebaseDatabase.getInstance("https://should-tv-6ac66-default-rtdb.asia-southeast1.firebasedatabase.app/").reference.child("channels")
+    }
+    DisposableEffect(remoteChannels) {
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val loaded = snapshot.children.mapNotNull { item ->
+                    val name = item.child("name").getValue(String::class.java) ?: return@mapNotNull null
+                    val url = item.child("url").getValue(String::class.java) ?: return@mapNotNull null
+                    val group = item.child("group").getValue(String::class.java) ?: "Lainnya"
+                    TvChannel(name, url, group)
+                }
+                channels = loaded
+                message = if (loaded.isEmpty()) "Belum ada saluran tersedia." else "${loaded.size} saluran tersinkron."
+            }
+            override fun onCancelled(error: DatabaseError) {
+                message = "Gagal memuat saluran: ${error.message}"
+            }
+        }
+        remoteChannels.addValueEventListener(listener)
+        onDispose { remoteChannels.removeEventListener(listener) }
+    }
 
     val importPlaylist = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -138,6 +163,7 @@ private fun ShouldTvApp() {
                     ProfileItem(Icons.Default.PlaylistAdd, "Sumber siaran", "Impor daftar M3U/M3U8") { importPlaylist.launch(arrayOf("*/*")) }
                     ProfileItem(Icons.Default.Security, "Privasi", "Siaran diputar langsung dari sumber pilihan")
                     ProfileItem(Icons.Default.Settings, "Pengaturan pemutar", "Pemutar video berbasis Media3")
+                    ProfileItem(Icons.Default.AdminPanelSettings, "Masuk Admin", "Kelola saluran SHOULD TV") { context.startActivity(Intent(context, AdminActivity::class.java)) }
                 } else {
                     if (tab == "Beranda") {
                         Spacer(Modifier.height(8.dp))
