@@ -117,7 +117,7 @@ private fun AdminScreen(onBack:()->Unit){
                                     Text(c.name,Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
                                     Text(c.code,color=AdminMuted)
                                     IconButton(onClick={editCatId=c.id;catName=c.name;catCode=c.code}){Icon(Icons.Default.Edit,null,tint=AdminBlue)}
-                                    IconButton(onClick={categoriesRef.child(c.id).removeValue().addOnSuccessListener{notice="Kategori dihapus"}){Icon(Icons.Default.Delete,null,tint=Color(0xFFFF7185))}
+                                    IconButton(onClick={categoriesRef.child(c.id).removeValue().addOnSuccessListener{notice="Kategori dihapus"}}){Icon(Icons.Default.Delete,null,tint=Color(0xFFFF7185))}
                                 }}
                             }
                         }
@@ -144,7 +144,7 @@ private fun AdminScreen(onBack:()->Unit){
                         items(channels,key={it.id}){c->Row(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(13.dp)).padding(10.dp),verticalAlignment=Alignment.CenterVertically){
                             Column(Modifier.weight(1f)){Text(c.name,fontWeight=FontWeight.Bold);Text("${c.group} • ${c.quality}",color=AdminMuted,fontSize=11.sp)}
                             IconButton(onClick={editId=c.id;name=c.name;group=c.group;url=c.url;logo=c.logo;quality=c.quality}){Icon(Icons.Default.Edit,null,tint=AdminBlue)}
-                            IconButton(onClick={channelsRef.child(c.id).removeValue().addOnSuccessListener{notice="Saluran dihapus"}){Icon(Icons.Default.Delete,null,tint=Color(0xFFFF7185))}
+                            IconButton(onClick={channelsRef.child(c.id).removeValue().addOnSuccessListener{notice="Saluran dihapus"}}){Icon(Icons.Default.Delete,null,tint=Color(0xFFFF7185))}
                         }}
                     }
                     if(notice.isNotBlank())Text(notice,color=AdminBlue,fontSize=12.sp,modifier=Modifier.padding(vertical=8.dp))
