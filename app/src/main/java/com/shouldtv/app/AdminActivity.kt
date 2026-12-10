@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,8 +25,8 @@ import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 
-private val AdminBg=Color(0xFF050D18)
-private val AdminCard=Color(0xFF122536)
+private val AdminBg=Color(0xFF07111F)
+private val AdminCard=Color(0xAA1B3044)
 private val AdminBlue=Color(0xFF078DB8)
 private val AdminMuted=Color(0xFF9AABBE)
 private const val ADMIN_EMAIL="zora24jb@gmail.com"
@@ -100,7 +101,7 @@ private fun AdminScreen(onBack:()->Unit){
                         TextButton(onClick={auth.signOut();signed=false}){Text("Keluar")}}
                     LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=24.dp)){
                         item{
-                            Column(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(16.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                            Column(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(20.dp)).border(1.dp,Color.White.copy(alpha=.14f),RoundedCornerShape(20.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                                 Text(if(editCatId==null)"Tambah kategori" else "Ubah kategori",fontWeight=FontWeight.Bold,fontSize=18.sp)
                                 OutlinedTextField(catName,{catName=it},label={Text("Nama kategori (mis. Sports, Kids)")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                                 OutlinedTextField(catCode,{catCode=it},label={Text("Kode kategori (mis. SP, KI)")},modifier=Modifier.fillMaxWidth(),singleLine=true)
@@ -141,7 +142,7 @@ private fun AdminScreen(onBack:()->Unit){
                             }
                         }
                         item{Text("DAFTAR SALURAN",color=AdminMuted,fontWeight=FontWeight.Bold)}
-                        items(channels,key={it.id}){c->Row(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(13.dp)).padding(10.dp),verticalAlignment=Alignment.CenterVertically){
+                        items(channels,key={it.id}){c->Row(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(18.dp)).border(1.dp,Color.White.copy(alpha=.14f),RoundedCornerShape(18.dp)).padding(10.dp),verticalAlignment=Alignment.CenterVertically){
                             Column(Modifier.weight(1f)){Text(c.name,fontWeight=FontWeight.Bold);Text("${c.group} • ${c.quality}",color=AdminMuted,fontSize=11.sp)}
                             IconButton(onClick={editId=c.id;name=c.name;group=c.group;url=c.url;logo=c.logo;quality=c.quality}){Icon(Icons.Default.Edit,null,tint=AdminBlue)}
                             IconButton(onClick={channelsRef.child(c.id).removeValue().addOnSuccessListener{notice="Saluran dihapus"}}){Icon(Icons.Default.Delete,null,tint=Color(0xFFFF7185))}
