@@ -2,7 +2,6 @@ package com.shouldtv.app
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -27,6 +26,8 @@ import androidx.compose.ui.unit.*
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
@@ -113,18 +114,29 @@ private fun ShouldTvHome() {
 
     val visibleChannels = channels.filter { it.category.equals(chosenCategory,true) || chosenCategory=="Semua" }
     val qualities = listOf("TV","TV SD","TV HD")
-    val qualityChannels = visibleChannels.filter { it.quality.equals(chosenQuality,true) || chosenQuality=="TV" }
+    val qualityChannels = visibleChannels.filter { it.quality.equals(chosenQuality,true) }
     val exo = remember { ExoPlayer.Builder(ctx).build() }
-    DisposableEffect(exo) { onDispose { exo.release() } }
+    DisposableEffect(exo) {
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                playing = false
+                notice = "Siaran gagal diputar. Periksa URL streaming langsung dan akses server dari halaman admin."
+            }
+        }
+        exo.addListener(listener)
+        onDispose { exo.removeListener(listener); exo.release() }
+    }
     DisposableEffect(fullscreen) {
         setImmersiveMode(ctx,fullscreen)
         onDispose { setImmersiveMode(ctx,false) }
     }
     LaunchedEffect(current?.url) {
         current?.let {
-            if(isDirectStream(it.url)) { exo.setMediaItem(MediaItem.fromUri(it.url)); exo.prepare(); exo.playWhenReady=true; playing=true }
-            else { exo.stop(); playing=false }
-        }
+            exo.setMediaItem(MediaItem.fromUri(it.url))
+            exo.prepare()
+            exo.playWhenReady = true
+            playing = true
+        } ?: run { exo.stop(); playing = false }
     }
 
     MaterialTheme(colorScheme=darkColorScheme(primary=Blue,background=Bg,surface=Card,onSurface=WhiteText)) {
@@ -176,7 +188,7 @@ private fun ShouldTvHome() {
                             val active=current?.id==ch.id
                             Row(Modifier.fillMaxWidth().padding(horizontal=9.dp).background(if(active) Color(0xDD512A86) else Card,RoundedCornerShape(14.dp)).border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(14.dp))
                                 .then(if(active) Modifier.border(2.dp,Color(0xFFB58AFF),RoundedCornerShape(14.dp)) else Modifier)
-                                 .clickable { showControls=true; if(isDirectStream(ch.url)) current=ch else { openExternalPage(ctx,ch.url); notice="Sumber resmi dibuka di browser" } }.padding(horizontal=10.dp, vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+                                 .clickable { showControls=true; current=ch }.padding(horizontal=10.dp, vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
                                 if(ch.logo.isNotBlank()) AsyncImage(model=ch.logo,contentDescription=ch.name,modifier=Modifier.size(44.dp).background(Color.White,RoundedCornerShape(9.dp)).padding(3.dp))
                                 else Box(Modifier.size(44.dp).background(Color(0xFF352447),RoundedCornerShape(9.dp)),contentAlignment=Alignment.Center) { Icon(Icons.Default.Tv,null,tint=Blue,modifier=Modifier.size(30.dp)) }
                                 Spacer(Modifier.width(12.dp))
@@ -187,7 +199,7 @@ private fun ShouldTvHome() {
                 }
                 Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Bg).padding(horizontal=0.dp, vertical=0.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                     Button(onClick={openConfiguredPage(ctx,communityUrl,"Tautan komunitas belum diatur") { notice=it }},modifier=Modifier.weight(1f).height(46.dp),shape=RoundedCornerShape(topStart=28.dp,topEnd=28.dp),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Gabung Komunitas",fontWeight=FontWeight.Bold) }
-                    Button(onClick={openConfiguredPage(ctx,donationUrl,"Tautan Saweria belum diatur") { notice=it }},modifier=Modifier.weight(1f).height(58.dp),shape=RoundedCornerShape(topStart=28.dp,topEnd=28.dp),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Saweria",fontWeight=FontWeight.Bold) }
+                    Button(onClick={openConfiguredPage(ctx,donationUrl,"Tautan Saweria belum diatur") { notice=it }},modifier=Modifier.weight(1f).height(46.dp),shape=RoundedCornerShape(topStart=28.dp,topEnd=28.dp),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Saweria",fontWeight=FontWeight.Bold) }
                 }
             }
         }
@@ -218,7 +230,7 @@ private fun ShouldTvHome() {
                     }) { Text(q,color=WhiteText) } }
                     "SERVER" -> Column {
                         Text("Sumber: ${current?.name ?: "Belum dipilih"}",color=WhiteText)
-                        TextButton(onClick={current?.let{openExternalPage(ctx,it.url)} ?: run{notice="Pilih saluran terlebih dahulu"}}){Text("Buka sumber saluran",color=WhiteText)}
+                        Text("Alamat server diputar langsung di pemutar SHOULD TV. Ubah alamatnya melalui halaman admin.",color=GreyText)
                     }
                     "AUDIO" -> TextButton(onClick={val next=!soundOn;soundOn=next;exo.volume=if(next)1f else 0f}) { Text(if(soundOn)"Suara aktif — ketuk untuk mematikan" else "Suara mati — ketuk untuk mengaktifkan",color=WhiteText) }
                     else -> TextButton(onClick={subtitlesEnabled=!subtitlesEnabled;exo.trackSelectionParameters=exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT,!subtitlesEnabled).build();notice=if(subtitlesEnabled)"Teks diaktifkan" else "Teks dimatikan"}) { Text(if(subtitlesEnabled)"Teks aktif" else "Teks mati",color=WhiteText) }
@@ -234,15 +246,6 @@ private fun ShouldTvHome() {
         )
     }
     if(notice.isNotBlank()) AlertDialog(onDismissRequest={notice=""},title={Text("Informasi")},text={Text(notice)},confirmButton={TextButton(onClick={notice=""}){Text("OK")}})
-}
-
-private fun isDirectStream(url:String):Boolean {
-    val value=url.lowercase().substringBefore('?')
-    return value.endsWith(".m3u8") || value.endsWith(".mpd") || value.endsWith(".mp4") || value.endsWith(".m4v") || value.endsWith(".ts")
-}
-
-private fun openExternalPage(ctx:android.content.Context,url:String) {
-    try { ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url))) } catch (_:Exception) { }
 }
 
 private fun openConfiguredPage(ctx:android.content.Context,url:String,emptyMessage:String,onError:(String)->Unit) {
