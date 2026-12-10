@@ -2,6 +2,7 @@ package com.shouldtv.app
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -138,8 +139,10 @@ private fun ShouldTvHome() {
         onDispose { exo.removeListener(listener); exo.release() }
     }
     DisposableEffect(fullscreen) {
+        val activity = ctx as? Activity
         setImmersiveMode(ctx,fullscreen)
-        onDispose { setImmersiveMode(ctx,false) }
+        activity?.requestedOrientation = if (fullscreen) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        onDispose { setImmersiveMode(ctx,false); activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
     }
     LaunchedEffect(current?.url) {
         current?.let { channel ->
@@ -164,7 +167,7 @@ private fun ShouldTvHome() {
         Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF241638),Bg,Color(0xFF090510))))) {
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 Column(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxWidth().aspectRatio(16f/9f).background(Color.Black)) {
+                    Box((if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f/9f)).background(Color.Black)) {
                         AndroidView(factory={ context -> PlayerView(context).apply { player=exo; useController=false; resizeMode=androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT } },modifier=Modifier.fillMaxSize(),update={ view -> view.player=exo })
                         if(showControls) {
                             Row(Modifier.align(Alignment.TopEnd).padding(12.dp),horizontalArrangement=Arrangement.spacedBy(18.dp)) {
@@ -177,6 +180,7 @@ private fun ShouldTvHome() {
                             }
                         }
                     }
+                    if (!fullscreen) {
                     Row(Modifier.fillMaxWidth().height(58.dp).background(Header).padding(horizontal=18.dp),verticalAlignment=Alignment.CenterVertically) {
                         Text("SHOULD",fontSize=23.sp,fontWeight=FontWeight.Black,color=Color(0xFFC8A9FF))
                         Text(" TV",fontSize=19.sp,fontWeight=FontWeight.Bold,color=Color(0xFFB58AFF))
@@ -216,8 +220,9 @@ private fun ShouldTvHome() {
                             }
                         }
                     }
+                    }
                 }
-                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Bg).padding(horizontal=0.dp, vertical=0.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                if (!fullscreen) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Bg).padding(horizontal=0.dp, vertical=0.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                     Button(onClick={openConfiguredPage(ctx,communityUrl,"Tautan komunitas belum diatur") { notice=it }},modifier=Modifier.weight(1f).height(46.dp),shape=RoundedCornerShape(topStart=28.dp,topEnd=28.dp),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Gabung Komunitas",fontWeight=FontWeight.Bold) }
                     Button(onClick={openConfiguredPage(ctx,donationUrl,"Tautan Saweria belum diatur") { notice=it }},modifier=Modifier.weight(1f).height(46.dp),shape=RoundedCornerShape(topStart=28.dp,topEnd=28.dp),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Saweria",fontWeight=FontWeight.Bold) }
                 }
