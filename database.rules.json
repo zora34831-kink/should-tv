@@ -1,0 +1,10 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "channels": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email === 'zora24jb@gmail.com'"
+    }
+  }
+}
