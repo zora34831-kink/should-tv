@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.*
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -48,7 +49,7 @@ data class TvChannel(val id:String, val name:String, val url:String, val categor
 data class TvCategory(val id:String, val name:String, val code:String)
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { ShouldTvHome() } }
+    override fun onCreate(savedInstanceState:Bundle?) { super.onCreate(savedInstanceState); setContent { ShouldTvHome() } }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -89,7 +90,7 @@ private fun ShouldTvHome() {
             }
             override fun onCancelled(e:DatabaseError) { notice="Gagal memuat saluran: ${e.message}" }
         }
-        val catListener=object: ValueEventListener {
+        val catListener=object:ValueEventListener {
             override fun onDataChange(s:DataSnapshot) {
                 val remote=s.children.mapNotNull { n ->
                     val id=n.key ?: return@mapNotNull null
@@ -121,7 +122,16 @@ private fun ShouldTvHome() {
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 playing = false
-                notice = "Siaran gagal diputar. Periksa URL streaming langsung dan akses server dari halaman admin."
+                val detail = when(error.errorCode) {
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "Koneksi ke server gagal atau waktu tunggu habis."
+                    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "Server menolak permintaan streaming (HTTP)."
+                    PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+                    PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED -> "Format atau alamat streaming tidak dikenali."
+                    PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED -> "Format video tidak didukung perangkat."
+                    else -> error.localizedMessage ?: "Penyebab tidak diketahui."
+                }
+                notice = "Gagal memutar ${current?.name ?: "saluran"}. $detail Pastikan URL merupakan stream yang sah dan dapat diakses."
             }
         }
         exo.addListener(listener)
@@ -132,8 +142,18 @@ private fun ShouldTvHome() {
         onDispose { setImmersiveMode(ctx,false) }
     }
     LaunchedEffect(current?.url) {
-        current?.let {
-            exo.setMediaItem(MediaItem.fromUri(it.url))
+        current?.let { channel ->
+            val cleanUrl = channel.url.trim()
+            val path = cleanUrl.substringBefore('?').substringBefore('#').lowercase()
+            val mime = when {
+                path.endsWith(".m3u8") -> MimeTypes.APPLICATION_M3U8
+                path.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+                else -> null
+            }
+            val item = MediaItem.Builder().setUri(cleanUrl).apply {
+                if (mime != null) setMimeType(mime)
+            }.build()
+            exo.setMediaItem(item)
             exo.prepare()
             exo.playWhenReady = true
             playing = true
@@ -156,9 +176,8 @@ private fun ShouldTvHome() {
                                 Icon(if(playing) Icons.Default.PauseCircleFilled else Icons.Default.PlayCircleFilled,null,tint=Color.White,modifier=Modifier.size(54.dp))
                             }
                         }
-
                     }
-                    Row(Modifier.fillMaxWidth() .height(58.dp).background(Header).padding(horizontal=18.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(58.dp).background(Header).padding(horizontal=18.dp),verticalAlignment=Alignment.CenterVertically) {
                         Text("SHOULD",fontSize=23.sp,fontWeight=FontWeight.Black,color=Color(0xFFC8A9FF))
                         Text(" TV",fontSize=19.sp,fontWeight=FontWeight.Bold,color=Color(0xFFB58AFF))
                         Spacer(Modifier.weight(1f))
@@ -240,7 +259,7 @@ private fun ShouldTvHome() {
     }
     if(versionPopup) {
         AlertDialog(onDismissRequest={versionPopup=false},containerColor=Color(0xF20A1B2D),
-            title={Text("SHOULD TV 1.1.1",color=WhiteText,fontWeight=FontWeight.Bold)},
+            title={Text("SHOULD TV 1.1.2 ALPHA",color=WhiteText,fontWeight=FontWeight.Bold)},
             text={Text("Nonton siaran TV dalam satu aplikasi. Pilih kategori dan saluran favoritmu.",color=GreyText)},
             confirmButton={TextButton(onClick={versionPopup=false}){Text("NANTI",color=Color(0xFFC6A5FF))}},
             dismissButton={TextButton(onClick={versionPopup=false}){Text("TUTUP",color=Color(0xFFE13B78))}}
