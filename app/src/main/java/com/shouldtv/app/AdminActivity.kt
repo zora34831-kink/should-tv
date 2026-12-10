@@ -26,10 +26,10 @@ import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 
-private val AdminBg=Color(0xFF07111F)
-private val AdminCard=Color(0xAA1B3044)
-private val AdminBlue=Color(0xFF078DB8)
-private val AdminMuted=Color(0xFF9AABBE)
+private val AdminBg=Color(0xFF100A1B)
+private val AdminCard=Color(0xE51D1530)
+private val AdminBlue=Color(0xFF9461F5)
+private val AdminMuted=Color(0xFFB7A9CC)
 private const val ADMIN_EMAIL="zora24jb@gmail.com"
 private const val ADMIN_DB="https://should-tv-6ac66-default-rtdb.asia-southeast1.firebasedatabase.app/"
 private data class AdminChannel(val id:String,val name:String,val url:String,val group:String,val logo:String,val quality:String)
@@ -103,12 +103,12 @@ private fun AdminScreen(onBack:()->Unit){
                         if(it.isSuccessful&&auth.currentUser?.email==ADMIN_EMAIL){signed=true;password=""}else notice=it.exception?.localizedMessage?:"Login gagal"}},enabled=!busy&&password.isNotBlank(),modifier=Modifier.fillMaxWidth()){Text(if(busy)"Memeriksa..." else "Masuk")}
                 }
             }else{
-                Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF10263A),AdminBg,Color(0xFF030811)))).padding(pad).padding(horizontal=16.dp)){
-                    Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Kelola seluruh siaran",fontSize=23.sp,fontWeight=FontWeight.Bold);Text("${channels.size} saluran • ${categories.size} kategori",color=AdminMuted,fontSize=12.sp)}
+                Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF241638),AdminBg,Color(0xFF090510)))).padding(pad).padding(horizontal=16.dp)){
+                    Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Kelola seluruh siaran",fontSize=20.sp,fontWeight=FontWeight.Bold);Text("${channels.size} saluran • ${categories.size} kategori",color=AdminMuted,fontSize=12.sp)}
                         TextButton(onClick={auth.signOut();signed=false}){Text("Keluar")}}
                     LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=24.dp)){
                         item{
-                            Column(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(20.dp)).border(1.dp,Color.White.copy(alpha=.16f),RoundedCornerShape(20.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                            Column(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(16.dp)).border(1.dp,Color.White.copy(alpha=.16f),RoundedCornerShape(16.dp)).padding(11.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                                 Text("Tautan aplikasi",fontWeight=FontWeight.Bold,fontSize=18.sp)
                                 OutlinedTextField(communityUrl,{communityUrl=it},label={Text("Tautan komunitas")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                                 OutlinedTextField(donationUrl,{donationUrl=it},label={Text("Tautan Saweria")},modifier=Modifier.fillMaxWidth(),singleLine=true)
@@ -167,7 +167,7 @@ private fun AdminScreen(onBack:()->Unit){
                             }
                         }
                         item{Text("DAFTAR SALURAN",color=AdminMuted,fontWeight=FontWeight.Bold)}
-                        items(channels,key={it.id}){c->Row(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(18.dp)).border(1.dp,Color.White.copy(alpha=.14f),RoundedCornerShape(18.dp)).padding(10.dp),verticalAlignment=Alignment.CenterVertically){
+                        items(channels,key={it.id}){c->Row(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(14.dp)).border(1.dp,Color.White.copy(alpha=.14f),RoundedCornerShape(14.dp)).padding(8.dp),verticalAlignment=Alignment.CenterVertically){
                             Column(Modifier.weight(1f)){Text(c.name,fontWeight=FontWeight.Bold);Text("${c.group} • ${c.quality}",color=AdminMuted,fontSize=11.sp)}
                             IconButton(onClick={editId=c.id;name=c.name;group=c.group;url=c.url;logo=c.logo;quality=c.quality}){Icon(Icons.Default.Edit,null,tint=AdminBlue)}
                             IconButton(onClick={channelsRef.child(c.id).removeValue().addOnSuccessListener{notice="Saluran dihapus"}}){Icon(Icons.Default.Delete,null,tint=Color(0xFFFF7185))}
