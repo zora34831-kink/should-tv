@@ -107,14 +107,14 @@ private fun ShouldTvHome() {
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxWidth().aspectRatio(16f/9f).background(Color.Black)) {
-                        AndroidView(Modifier.fillMaxSize(),factory={ PlayerView(it).apply { player=exo; useController=false; resizeMode=androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT } },update={it.player=exo})
+                        AndroidView(factory={ context -> PlayerView(context).apply { player=exo; useController=false; resizeMode=androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT } },modifier=Modifier.fillMaxSize(),update={ view -> view.player=exo })
                         if(showControls) {
                             Row(Modifier.align(Alignment.TopEnd).padding(12.dp),horizontalArrangement=Arrangement.spacedBy(18.dp)) {
                                 IconButton(onClick={soundOn=!soundOn; exo.volume=if(soundOn)1f else 0f}) { Icon(if(soundOn) Icons.Default.VolumeUp else Icons.Default.VolumeOff,null,tint=Color.White) }
                                 IconButton(onClick={playerSettings=true}) { Icon(Icons.Default.Settings,null,tint=Color.White) }
                                 IconButton(onClick={notice="Mode layar penuh akan tersedia pada pemutar penuh."}) { Icon(Icons.Default.Fullscreen,null,tint=Color.White) }
                             }
-                            IconButton(Modifier.align(Alignment.Center),onClick={ if(playing) exo.pause() else exo.play(); playing=!playing }) {
+                            IconButton(onClick={ if(playing) exo.pause() else exo.play(); playing=!playing },modifier=Modifier.align(Alignment.Center)) {
                                 Icon(if(playing) Icons.Default.PauseCircleFilled else Icons.Default.PlayCircleFilled,null,tint=Color.White,modifier=Modifier.size(54.dp))
                             }
                         }
@@ -191,6 +191,7 @@ private fun ShouldTvHome() {
             text={Text("Nonton siaran TV dalam satu aplikasi. Pilih kategori dan saluran favoritmu.",color=GreyText)},
             confirmButton={TextButton(onClick={versionPopup=false}){Text("NANTI",color=Color(0xFFE13B78))}},
             dismissButton={TextButton(onClick={versionPopup=false}){Text("TUTUP",color=Color(0xFFE13B78))}}
+        )
     }
     if(notice.isNotBlank()) AlertDialog(onDismissRequest={notice=""},title={Text("Informasi")},text={Text(notice)},confirmButton={TextButton(onClick={notice=""}){Text("OK")}})
 }
