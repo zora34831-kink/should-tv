@@ -33,13 +33,13 @@ import coil.compose.AsyncImage
 import com.google.firebase.database.*
 import kotlinx.coroutines.delay
 
-private val Bg = Color(0xFF07111F)
-private val Header = Color(0xAA1C3448)
-private val Card = Color(0xAA1B3044)
-private val Blue = Color(0xFF078DB8)
-private val SelectBlue = Color(0xFF064B9B)
+private val Bg = Color(0xFF100A1B)
+private val Header = Color(0xE6221732)
+private val Card = Color(0xE51D1530)
+private val Blue = Color(0xFF9461F5)
+private val SelectBlue = Color(0xFF542C91)
 private val WhiteText = Color(0xFFF4F8FF)
-private val GreyText = Color(0xFF9AABBE)
+private val GreyText = Color(0xFFB7A9CC)
 private const val DB_URL = "https://should-tv-6ac66-default-rtdb.asia-southeast1.firebasedatabase.app/"
 
 data class TvChannel(val id:String, val name:String, val url:String, val category:String, val logo:String="", val quality:String="TV")
@@ -128,7 +128,7 @@ private fun ShouldTvHome() {
     }
 
     MaterialTheme(colorScheme=darkColorScheme(primary=Blue,background=Bg,surface=Card,onSurface=WhiteText)) {
-        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B1B2B),Bg,Color(0xFF030811))))) {
+        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF241638),Bg,Color(0xFF090510))))) {
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxWidth().aspectRatio(16f/9f).background(Color.Black)) {
@@ -145,15 +145,15 @@ private fun ShouldTvHome() {
                         }
 
                     }
-                    Row(Modifier.fillMaxWidth().height(78.dp).background(Header).padding(horizontal=18.dp),verticalAlignment=Alignment.CenterVertically) {
-                        Text("SHOULD",fontSize=28.sp,fontWeight=FontWeight.Black,color=Color(0xFF6ED5C3))
-                        Text(" TV",fontSize=22.sp,fontWeight=FontWeight.Bold,color=Color(0xFF168DDF))
+                    Row(Modifier.fillMaxWidth() .height(58.dp).background(Header).padding(horizontal=18.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Text("SHOULD",fontSize=23.sp,fontWeight=FontWeight.Black,color=Color(0xFFC8A9FF))
+                        Text(" TV",fontSize=19.sp,fontWeight=FontWeight.Bold,color=Color(0xFFB58AFF))
                         Spacer(Modifier.weight(1f))
-                        Button(onClick={categoryPopup=true},shape=RoundedCornerShape(28.dp),colors=ButtonDefaults.buttonColors(containerColor=Blue),contentPadding=PaddingValues(horizontal=18.dp,vertical=10.dp)) {
+                        Button(onClick={categoryPopup=true},shape=RoundedCornerShape(28.dp),colors=ButtonDefaults.buttonColors(containerColor=Blue),contentPadding=PaddingValues(horizontal=13.dp,vertical=7.dp)) {
                             Text(chosenCategory+"  ▾",fontWeight=FontWeight.Bold)
                         }
                         Spacer(Modifier.width(10.dp))
-                        IconButton(onClick={exo.pause();exo.stop();playing=false;current=null;notice="Pemutar dihentikan"}) { Icon(Icons.Default.PowerSettingsNew,null,tint=Color(0xFFFF7585),modifier=Modifier.size(30.dp)) }
+                        IconButton(onClick={exo.pause();exo.stop();playing=false;current=null;notice="Pemutar dihentikan"}) { Icon(Icons.Default.PowerSettingsNew,null,tint=Color(0xFFFF7585),modifier=Modifier.size(23.dp)) }
                         Box {
                             IconButton(onClick={menuExpanded=true}) { Icon(Icons.Default.MoreVert,null,tint=Color.White,modifier=Modifier.size(28.dp)) }
                             DropdownMenu(expanded=menuExpanded,onDismissRequest={menuExpanded=false}) {
@@ -163,30 +163,30 @@ private fun ShouldTvHome() {
                             }
                         }
                     }
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=14.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=12.dp, vertical=8.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                         qualities.forEach { q ->
                             val active=chosenQuality==q
-                            Box(Modifier.background(if(active) Blue else Color(0xFF252A32),RoundedCornerShape(13.dp)).clickable { chosenQuality=q }.padding(horizontal=22.dp,vertical=13.dp)) {
+                            Box(Modifier.background(if(active) Blue else Color(0xFF30243F),RoundedCornerShape(13.dp)).clickable { chosenQuality=q }.padding(horizontal=15.dp,vertical=8.dp)) {
                                 Text(q,color=if(active) Color.White else GreyText,fontWeight=FontWeight.SemiBold)
                             }
                         }
                     }
-                    LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(bottom=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(bottom=64.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                         items(qualityChannels,key={it.id}) { ch ->
                             val active=current?.id==ch.id
-                            Row(Modifier.fillMaxWidth().padding(horizontal=12.dp).background(if(active) Color(0xCC155B91) else Card,RoundedCornerShape(20.dp)).border(1.dp,Color.White.copy(alpha=.14f),RoundedCornerShape(20.dp))
-                                .then(if(active) Modifier.border(2.dp,Color(0xFF087BFF),RoundedCornerShape(15.dp)) else Modifier)
-                                .clickable { showControls=true; if(isDirectStream(ch.url)) current=ch else { openExternalPage(ctx,ch.url); notice="Sumber resmi dibuka di browser" } }.padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
-                                if(ch.logo.isNotBlank()) AsyncImage(model=ch.logo,contentDescription=ch.name,modifier=Modifier.size(64.dp).background(Color.White,RoundedCornerShape(12.dp)).padding(3.dp))
-                                else Box(Modifier.size(64.dp).background(Color(0xFF20384A),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center) { Icon(Icons.Default.Tv,null,tint=Blue,modifier=Modifier.size(30.dp)) }
-                                Spacer(Modifier.width(18.dp))
-                                Text(ch.name,fontSize=18.sp,fontWeight=FontWeight.Bold,color=WhiteText,maxLines=1,overflow=TextOverflow.Ellipsis)
+                            Row(Modifier.fillMaxWidth().padding(horizontal=9.dp).background(if(active) Color(0xDD512A86) else Card,RoundedCornerShape(14.dp)).border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(14.dp))
+                                .then(if(active) Modifier.border(2.dp,Color(0xFFB58AFF),RoundedCornerShape(14.dp)) else Modifier)
+                                 .clickable { showControls=true; if(isDirectStream(ch.url)) current=ch else { openExternalPage(ctx,ch.url); notice="Sumber resmi dibuka di browser" } }.padding(horizontal=10.dp, vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+                                if(ch.logo.isNotBlank()) AsyncImage(model=ch.logo,contentDescription=ch.name,modifier=Modifier.size(44.dp).background(Color.White,RoundedCornerShape(9.dp)).padding(3.dp))
+                                else Box(Modifier.size(44.dp).background(Color(0xFF352447),RoundedCornerShape(9.dp)),contentAlignment=Alignment.Center) { Icon(Icons.Default.Tv,null,tint=Blue,modifier=Modifier.size(30.dp)) }
+                                Spacer(Modifier.width(12.dp))
+                                Text(ch.name,fontSize=15.sp,fontWeight=FontWeight.SemiBold,color=WhiteText,maxLines=1,overflow=TextOverflow.Ellipsis)
                             }
                         }
                     }
                 }
                 Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Bg).padding(horizontal=0.dp, vertical=0.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                    Button(onClick={openConfiguredPage(ctx,communityUrl,"Tautan komunitas belum diatur") { notice=it }},modifier=Modifier.weight(1f).height(58.dp),shape=RoundedCornerShape(topStart=28.dp,topEnd=28.dp),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Gabung Komunitas",fontWeight=FontWeight.Bold) }
+                    Button(onClick={openConfiguredPage(ctx,communityUrl,"Tautan komunitas belum diatur") { notice=it }},modifier=Modifier.weight(1f).height(46.dp),shape=RoundedCornerShape(topStart=28.dp,topEnd=28.dp),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Gabung Komunitas",fontWeight=FontWeight.Bold) }
                     Button(onClick={openConfiguredPage(ctx,donationUrl,"Tautan Saweria belum diatur") { notice=it }},modifier=Modifier.weight(1f).height(58.dp),shape=RoundedCornerShape(topStart=28.dp,topEnd=28.dp),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Saweria",fontWeight=FontWeight.Bold) }
                 }
             }
@@ -194,11 +194,11 @@ private fun ShouldTvHome() {
     }
 
     if(categoryPopup) {
-        AlertDialog(onDismissRequest={categoryPopup=false},containerColor=Color(0xEE14283A),title={Text("Pilih Kategori",fontWeight=FontWeight.Bold,color=WhiteText)},
-            text={ Column(Modifier.heightIn(max=470.dp).verticalScroll(rememberScrollState())) {
+        AlertDialog(onDismissRequest={categoryPopup=false},containerColor=Color(0xF01B102A),title={Text("Pilih Kategori",fontWeight=FontWeight.Bold,color=WhiteText)},
+            text={ Column(Modifier.heightIn(max=390.dp).verticalScroll(rememberScrollState())) {
                 (listOf(TvCategory("all","Semua","ALL"))+categories).forEach { cat ->
-                    Row(Modifier.fillMaxWidth().clickable { chosenCategory=cat.name; categoryPopup=false }.padding(vertical=15.dp),verticalAlignment=Alignment.CenterVertically) {
-                        Text(cat.name,Modifier.weight(1f),fontWeight=FontWeight.Bold,color=WhiteText,fontSize=17.sp)
+                    Row(Modifier.fillMaxWidth().clickable { chosenCategory=cat.name; categoryPopup=false }.padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Text(cat.name,Modifier.weight(1f),fontWeight=FontWeight.Bold,color=WhiteText,fontSize=15.sp)
                         Text(cat.code,color=GreyText,fontWeight=FontWeight.Bold)
                     }
                     Divider(color=Color(0x334B6680))
@@ -206,7 +206,7 @@ private fun ShouldTvHome() {
             } },confirmButton={TextButton(onClick={categoryPopup=false}){Text("Batal",color=WhiteText)}})
     }
     if(playerSettings) {
-        AlertDialog(onDismissRequest={playerSettings=false},containerColor=Color(0xF20A1B2D),title={Text("Pengaturan",color=Color(0xFF168BFF),fontSize=23.sp)},
+        AlertDialog(onDismissRequest={playerSettings=false},containerColor=Color(0xF0181025),title={Text("Pengaturan",color=Color(0xFFB58AFF),fontSize=23.sp)},
             text={Column {
                 Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { listOf("VIDEO","SERVER","AUDIO","TEKS").forEach { t -> TextButton(onClick={settingsTab=t}) { Text(t,color=if(settingsTab==t) Blue else GreyText,fontWeight=FontWeight.Bold) } } }
                 Divider(color=GreyText)
@@ -229,7 +229,7 @@ private fun ShouldTvHome() {
         AlertDialog(onDismissRequest={versionPopup=false},containerColor=Color(0xF20A1B2D),
             title={Text("SHOULD TV 1.1.1",color=WhiteText,fontWeight=FontWeight.Bold)},
             text={Text("Nonton siaran TV dalam satu aplikasi. Pilih kategori dan saluran favoritmu.",color=GreyText)},
-            confirmButton={TextButton(onClick={versionPopup=false}){Text("NANTI",color=Color(0xFFE13B78))}},
+            confirmButton={TextButton(onClick={versionPopup=false}){Text("NANTI",color=Color(0xFFC6A5FF))}},
             dismissButton={TextButton(onClick={versionPopup=false}){Text("TUTUP",color=Color(0xFFE13B78))}}
         )
     }
