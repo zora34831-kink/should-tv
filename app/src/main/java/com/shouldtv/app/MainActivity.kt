@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.*
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,9 +29,9 @@ import coil.compose.AsyncImage
 import com.google.firebase.database.*
 import kotlinx.coroutines.delay
 
-private val Bg = Color(0xFF050D18)
-private val Header = Color(0xFF102334)
-private val Card = Color(0xFF122536)
+private val Bg = Color(0xFF07111F)
+private val Header = Color(0xAA1C3448)
+private val Card = Color(0xAA1B3044)
 private val Blue = Color(0xFF078DB8)
 private val SelectBlue = Color(0xFF064B9B)
 private val WhiteText = Color(0xFFF4F8FF)
@@ -44,7 +45,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { ShouldTvHome() } }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun ShouldTvHome() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -103,7 +104,7 @@ private fun ShouldTvHome() {
     }
 
     MaterialTheme(colorScheme=darkColorScheme(primary=Blue,background=Bg,surface=Card,onSurface=WhiteText)) {
-        Column(Modifier.fillMaxSize().background(Bg)) {
+        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B1B2B),Bg,Color(0xFF030811))))) {
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxWidth().aspectRatio(16f/9f).background(Color.Black)) {
@@ -141,7 +142,7 @@ private fun ShouldTvHome() {
                     LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(bottom=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         items(qualityChannels,key={it.id}) { ch ->
                             val active=current?.id==ch.id
-                            Row(Modifier.fillMaxWidth().padding(horizontal=0.dp).background(if(active) SelectBlue else Card,RoundedCornerShape(15.dp))
+                            Row(Modifier.fillMaxWidth().padding(horizontal=12.dp).background(if(active) Color(0xCC155B91) else Card,RoundedCornerShape(20.dp)).border(1.dp,Color.White.copy(alpha=.14f),RoundedCornerShape(20.dp))
                                 .then(if(active) Modifier.border(2.dp,Color(0xFF087BFF),RoundedCornerShape(15.dp)) else Modifier)
                                 .clickable { current=ch; showControls=true }.padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
                                 if(ch.logo.isNotBlank()) AsyncImage(model=ch.logo,contentDescription=ch.name,modifier=Modifier.size(64.dp).background(Color.White,RoundedCornerShape(12.dp)).padding(3.dp))
@@ -161,7 +162,7 @@ private fun ShouldTvHome() {
     }
 
     if(categoryPopup) {
-        AlertDialog(onDismissRequest={categoryPopup=false},containerColor=Color(0xF20A1B2D),title={Text("Pilih Kategori",fontWeight=FontWeight.Bold,color=WhiteText)},
+        AlertDialog(onDismissRequest={categoryPopup=false},containerColor=Color(0xEE14283A),title={Text("Pilih Kategori",fontWeight=FontWeight.Bold,color=WhiteText)},
             text={ Column(Modifier.heightIn(max=470.dp).verticalScroll(rememberScrollState())) {
                 (listOf(TvCategory("all","Semua","ALL"))+categories).forEach { cat ->
                     Row(Modifier.fillMaxWidth().clickable { chosenCategory=cat.name; categoryPopup=false }.padding(vertical=15.dp),verticalAlignment=Alignment.CenterVertically) {
