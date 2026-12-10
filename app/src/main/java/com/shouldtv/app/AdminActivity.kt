@@ -119,13 +119,6 @@ private fun AdminScreen(onBack:()->Unit){
                             }
                         }
                         item{
-                            Column(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(20.dp)).border(1.dp,Color.White.copy(alpha=.16f),RoundedCornerShape(20.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                                Text("Daftar channel resmi",fontWeight=FontWeight.Bold,fontSize=18.sp)
-                                Text("Tambahkan pintasan ke halaman siaran resmi. Beberapa penyedia akan terbuka melalui browser dan mungkin memerlukan akun atau aplikasi mereka.",color=AdminMuted,fontSize=12.sp)
-                                Button(onClick={seedOfficialChannels(channelsRef){notice=it}},modifier=Modifier.fillMaxWidth()){Text("Tambahkan channel resmi Indonesia")}
-                            }
-                        }
-                        item{
                             Column(Modifier.fillMaxWidth().background(AdminCard,RoundedCornerShape(20.dp)).border(1.dp,Color.White.copy(alpha=.14f),RoundedCornerShape(20.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                                 Text(if(editCatId==null)"Tambah kategori" else "Ubah kategori",fontWeight=FontWeight.Bold,fontSize=18.sp)
                                 OutlinedTextField(catName,{catName=it},label={Text("Nama kategori (mis. Sports, Kids)")},modifier=Modifier.fillMaxWidth(),singleLine=true)
@@ -152,7 +145,7 @@ private fun AdminScreen(onBack:()->Unit){
                                 Text(if(editId==null)"Tambah saluran" else "Ubah saluran",fontWeight=FontWeight.Bold,fontSize=18.sp)
                                 OutlinedTextField(name,{name=it},label={Text("Nama saluran")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                                 OutlinedTextField(group,{group=it},label={Text("Kategori saluran (harus sesuai nama kategori)")},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                                OutlinedTextField(url,{url=it},label={Text("Alamat streaming")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                                OutlinedTextField(url,{url=it},label={Text("URL streaming langsung (.m3u8 / .mpd)")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                                 OutlinedTextField(logo,{logo=it},label={Text("Tautan logo (opsional)")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                                 OutlinedTextField(quality,{quality=it},label={Text("Jenis kualitas: TV / TV SD / TV HD")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -185,27 +178,3 @@ private fun seedCategories(ref:DatabaseReference){
     defaults.forEach{(n,c)->ref.child(n.lowercase()).setValue(mapOf("name" to n,"code" to c))}
 }
 
-
-private fun seedOfficialChannels(ref:DatabaseReference,onDone:(String)->Unit){
-    val items=listOf(
-        Triple("tvri-nasional","TVRI Nasional","https://klik.tvri.go.id/"),
-        Triple("trans-tv","Trans TV","https://www.transtv.co.id/live"),
-        Triple("trans7","Trans7","https://www.trans7.co.id/live-streaming"),
-        Triple("metro-tv","Metro TV","https://www.metrotvnews.com/live"),
-        Triple("kompas-tv","Kompas TV","https://www.kompas.tv/live"),
-        Triple("tvone","tvOne","https://www.tvonenews.com/live"),
-        Triple("inews","iNews","https://www.inews.id/streaming"),
-        Triple("rcti","RCTI+ / RCTI","https://www.rctiplus.com/tv/rcti")
-    )
-    var pending=items.size
-    var added=0
-    items.forEach{(id,name,url)->
-        ref.child(id).get().addOnSuccessListener{snapshot->
-            if(!snapshot.exists()){
-                ref.child(id).setValue(mapOf("name" to name,"group" to "Indonesia","url" to url,"logo" to "","quality" to "TV"))
-                    .addOnSuccessListener{added++}
-                    .addOnCompleteListener{pending--;if(pending==0)onDone("$added channel resmi ditambahkan. Tautan halaman dibuka melalui browser, bukan stream langsung.")}
-            }else{pending--;if(pending==0)onDone("$added channel baru ditambahkan; channel yang sudah ada dilewati.")}
-        }.addOnFailureListener{pending--;if(pending==0)onDone("Sebagian channel gagal ditambahkan. Periksa koneksi dan izin Firebase.")}
-    }
-}
