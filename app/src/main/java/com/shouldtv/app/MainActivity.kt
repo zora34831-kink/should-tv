@@ -117,7 +117,7 @@ private fun ShouldTvHome() {
                                 Icon(if(playing) Icons.Default.PauseCircleFilled else Icons.Default.PlayCircleFilled,null,tint=Color.White,modifier=Modifier.size(54.dp))
                             }
                         }
-                        Box(Modifier.matchParentSize().clickable { showControls=!showControls })
+
                     }
                     Row(Modifier.fillMaxWidth().height(78.dp).background(Header).padding(horizontal=18.dp),verticalAlignment=Alignment.CenterVertically) {
                         Text("SHOULD",fontSize=28.sp,fontWeight=FontWeight.Black,color=Color(0xFF6ED5C3))
@@ -189,7 +189,7 @@ private fun ShouldTvHome() {
             title={Text("SHOULD TV 1.1.1",color=WhiteText,fontWeight=FontWeight.Bold)},
             text={Text("Nonton siaran TV dalam satu aplikasi. Pilih kategori dan saluran favoritmu.",color=GreyText)},
             confirmButton={TextButton(onClick={versionPopup=false}){Text("NANTI",color=Color(0xFFE13B78))}},
-            dismissButton={TextButton(onClick={versionPopup=false){Text("TUTUP",color=Color(0xFFE13B78))}})
+            dismissButton={TextButton(onClick={versionPopup=false}){Text("TUTUP",color=Color(0xFFE13B78))}}
     }
     if(notice.isNotBlank()) AlertDialog(onDismissRequest={notice=""},title={Text("Informasi")},text={Text(notice)},confirmButton={TextButton(onClick={notice=""}){Text("OK")}})
 }
