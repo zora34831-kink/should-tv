@@ -215,7 +215,7 @@ private fun ShouldTvHome() {
                         val max=when(q){"720p"->720;"360p"->360;else->Int.MAX_VALUE}
                         exo.trackSelectionParameters=exo.trackSelectionParameters.buildUpon().setMaxVideoSize(max,max).build()
                         notice="Kualitas video: $q"
-                    }) { Text(it,color=WhiteText) } }
+                    }) { Text(q,color=WhiteText) } }
                     "SERVER" -> Column {
                         Text("Sumber: ${current?.name ?: "Belum dipilih"}",color=WhiteText)
                         TextButton(onClick={current?.let{openExternalPage(ctx,it.url)} ?: run{notice="Pilih saluran terlebih dahulu"}}){Text("Buka sumber saluran",color=WhiteText)}
